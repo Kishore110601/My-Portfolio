@@ -1,50 +1,69 @@
-import React, { useState, useEffect } from 'react'
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
-import Navigation from './components/Navigation'
-import Footer from './components/Footer'
-import Home from './pages/Home'
-import Projects from './pages/Projects'
-import Certifications from './pages/Certifications'
-import Skills from './pages/Skills'
-import Awards from './pages/Awards'
-// Blog and Contact pages removed
-import './index.css'
+import React, { useCallback, useMemo, useState } from 'react'
+import { MotionConfig } from 'framer-motion'
+import SpiralHero from './components/SpiralHero'
+import CertDialog from './components/CertDialog'
+import { About, Awards, Certifications, Contact, Footer } from './components/Sections'
+import { categoryOf, certificates } from './data/certs'
+import { PROFILE } from './data/profile'
 
-function App() {
-  const [darkMode, setDarkMode] = useState(() => {
-    return localStorage.getItem('darkMode') === 'true'
-  })
+export default function App() {
+  const [tuneOpen, setTuneOpen] = useState(false)
+  const [selected, setSelected] = useState(null)
 
-  useEffect(() => {
-    localStorage.setItem('darkMode', darkMode)
-    if (darkMode) {
-      document.documentElement.classList.add('dark')
-    } else {
-      document.documentElement.classList.remove('dark')
-    }
-  }, [darkMode])
+  const items = useMemo(
+    () =>
+      certificates.map((c) => {
+        const cat = categoryOf(c.category)
+        return { ...c, chip: cat.short, color: cat.color, label: cat.label }
+      }),
+    [],
+  )
 
-  const toggleDarkMode = () => setDarkMode(!darkMode)
+  const select = useCallback((i) => setSelected(items[i] || null), [items])
+  const close = useCallback(() => setSelected(null), [])
 
   return (
-    <Router>
-      <div className={`flex flex-col min-h-screen ${darkMode ? 'dark bg-gray-900 text-white' : 'bg-white text-gray-900'}`}>
-        <Navigation darkMode={darkMode} toggleDarkMode={toggleDarkMode} />
-        
-        <main className="flex-grow">
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/projects" element={<Projects />} />
-            <Route path="/certifications" element={<Certifications />} />
-            <Route path="/skills" element={<Skills />} />
-            <Route path="/awards" element={<Awards />} />
-          </Routes>
-        </main>
+    <MotionConfig reducedMotion='user'>
+      <a href='#main' className='skip-link'>
+        Skip to content
+      </a>
+      <header className='site-header'>
+        <div className='brand'>
+          <h1 className='title'>{PROFILE.name}</h1>
+          <p className='subtitle'>{PROFILE.role} · Drag or use arrow keys to orbit</p>
+        </div>
+        <nav className='toolbar' aria-label='Sections'>
+          <a className='pill' href='#certifications'>
+            Certifications
+          </a>
+          <a className='pill' href='#awards'>
+            Awards
+          </a>
+          <a className='pill' href='#contact'>
+            Contact
+          </a>
+          <button
+            type='button'
+            className='pill'
+            aria-expanded={tuneOpen}
+            aria-controls='tune-panel'
+            onClick={() => setTuneOpen((v) => !v)}
+          >
+            Tune
+          </button>
+        </nav>
+      </header>
 
-        <Footer />
-      </div>
-    </Router>
+      <main id='main'>
+        <SpiralHero items={items} tuneOpen={tuneOpen} onSelect={select} />
+        <About />
+        <Certifications />
+        <Awards />
+        <Contact />
+      </main>
+      <Footer />
+
+      <CertDialog cert={selected} onClose={close} />
+    </MotionConfig>
   )
 }
-
-export default App
