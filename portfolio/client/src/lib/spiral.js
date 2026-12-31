@@ -2,12 +2,12 @@
 // Plain Canvas 2D, drawn at the device pixel ratio (max 2) so it stays sharp on HD screens.
 
 export const DEFAULTS = {
-  centerSize: 230,
+  centerSize: 200,
   radius: 340,
-  turnPitch: 260,
-  edgeSmear: 26,
-  edgeFlare: 0.6,
-  autoSpeed: 0.003,
+  turnPitch: 240,
+  edgeSmear: 0,
+  edgeFlare: 0,
+  autoSpeed: 0.0015,
 }
 
 const TAU = Math.PI * 2
@@ -20,7 +20,13 @@ const DESIGN_W = 640
 const DESIGN_H = Math.round(DESIGN_W / ASPECT)
 const TEX_SCALE = 1.2
 const FONT = '-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif'
-const ACCENT_RGB = '251, 191, 36'
+const SERIF = 'Iowan Old Style, Palatino Linotype, Georgia, serif'
+const ACCENT_RGB = '98, 216, 78'
+const CARD_BG = '#0f2733'
+const LINE = 'rgba(238, 243, 245, 0.16)'
+const TEXT = '#eef3f5'
+const MUTED = '#9fb3bd'
+const ACCENT = '#62d84e'
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
 
@@ -63,73 +69,41 @@ function makeCardTexture(item) {
   g.scale(TEX_SCALE, TEX_SCALE)
   const W = DESIGN_W
   const H = DESIGN_H
-  const color = item.color
 
-  roundRect(g, 2, 2, W - 4, H - 4, 34)
-  const bg = g.createLinearGradient(0, 0, W, H)
-  bg.addColorStop(0, '#1a2133')
-  bg.addColorStop(1, '#0b0f19')
-  g.fillStyle = bg
+  roundRect(g, 1.5, 1.5, W - 3, H - 3, 14)
+  g.fillStyle = CARD_BG
   g.fill()
-  const glow = g.createRadialGradient(W * 0.12, 0, 0, W * 0.12, 0, W * 0.85)
-  glow.addColorStop(0, color + '45')
-  glow.addColorStop(1, color + '00')
-  g.fillStyle = glow
-  g.fill()
-  g.lineWidth = 3
-  g.strokeStyle = 'rgba(255, 255, 255, 0.18)'
+  g.lineWidth = 2
+  g.strokeStyle = LINE
   g.stroke()
 
-  g.fillStyle = color
-  roundRect(g, 40, 40, 10, H - 80, 5)
-  g.fill()
-
-  g.textBaseline = 'middle'
-  g.font = `700 22px ${FONT}`
-  const chip = item.chip.toUpperCase()
-  const chipW = g.measureText(chip).width + 32
-  roundRect(g, 74, 40, chipW, 40, 20)
-  g.fillStyle = color + '30'
-  g.fill()
-  g.fillStyle = color
-  g.fillText(chip, 90, 61)
-
+  g.textBaseline = 'alphabetic'
+  g.font = `500 22px `
+  g.fillStyle = MUTED
+  g.fillText(item.chip, 48, 70)
   if (item.code) {
-    g.font = `800 30px ${FONT}`
     g.textAlign = 'right'
-    g.fillStyle = 'rgba(244, 244, 246, 0.92)'
-    g.fillText(item.code, W - 44, 61)
+    g.fillStyle = ACCENT
+    g.font = `600 22px `
+    g.fillText(item.code, W - 48, 70)
     g.textAlign = 'left'
   }
 
-  g.textBaseline = 'alphabetic'
-  g.font = `700 42px ${FONT}`
-  g.fillStyle = '#f4f4f6'
-  wrapLines(g, item.title, W - 74 - 44, 3).forEach((text, i) => g.fillText(text, 74, 152 + i * 52))
+  g.font = `500 44px `
+  g.fillStyle = TEXT
+  wrapLines(g, item.title, W - 96, 3).forEach((text, i) => g.fillText(text, 48, 156 + i * 54))
 
-  g.font = `600 22px ${FONT}`
-  g.fillStyle = 'rgba(244, 244, 246, 0.62)'
-  g.fillText(item.brand || 'ServiceNow', 74, H - 44)
-  g.textAlign = 'right'
-  g.fillStyle = color
-  g.fillText(item.badge || 'Certified', W - 44, H - 44)
-  g.textAlign = 'left'
-
-  g.save()
-  roundRect(g, 2, 2, W - 4, H - 4, 34)
-  g.clip()
-  const shine = g.createLinearGradient(0, 0, W * 0.8, H)
-  shine.addColorStop(0, 'rgba(255, 255, 255, 0.12)')
-  shine.addColorStop(0.42, 'rgba(255, 255, 255, 0)')
-  g.fillStyle = shine
-  g.fillRect(0, 0, W, H)
-  g.restore()
+  g.fillStyle = LINE
+  g.fillRect(48, H - 88, W - 96, 2)
+  g.font = `500 20px `
+  g.fillStyle = MUTED
+  g.fillText('ServiceNow', 48, H - 46)
   return c
 }
 
-// The centre piece: a glowing ring with a monogram, or a round portrait when one is supplied.
+// The centre piece: a simple outlined circle with initials, or a round portrait when one is supplied.
 function makeEmblem(size, dpr, photo, initials, subtitle) {
-  const pad = size * 0.32
+  const pad = 8
   const full = size + pad * 2
   const c = document.createElement('canvas')
   c.width = c.height = Math.ceil(full * dpr)
@@ -138,27 +112,19 @@ function makeEmblem(size, dpr, photo, initials, subtitle) {
   const m = full / 2
   const r = size / 2
 
-  const halo = g.createRadialGradient(m, m, r * 0.6, m, m, r + pad)
-  halo.addColorStop(0, `rgba(${ACCENT_RGB}, 0.34)`)
-  halo.addColorStop(0.55, 'rgba(56, 189, 248, 0.12)')
-  halo.addColorStop(1, 'rgba(56, 189, 248, 0)')
-  g.fillStyle = halo
-  g.fillRect(0, 0, full, full)
-
-  const ring = g.createLinearGradient(m - r, m - r, m + r, m + r)
-  ring.addColorStop(0, '#fbbf24')
-  ring.addColorStop(0.5, '#f472b6')
-  ring.addColorStop(1, '#38bdf8')
   g.beginPath()
   g.arc(m, m, r, 0, TAU)
-  g.fillStyle = ring
+  g.fillStyle = '#0b222d'
   g.fill()
+  g.lineWidth = 2
+  g.strokeStyle = ACCENT
+  g.stroke()
 
-  const inner = r - Math.max(4, size * 0.03)
-  g.beginPath()
-  g.arc(m, m, inner, 0, TAU)
   if (photo) {
+    const inner = r - 6
     g.save()
+    g.beginPath()
+    g.arc(m, m, inner, 0, TAU)
     g.clip()
     const d = inner * 2
     const k = Math.max(d / photo.naturalWidth, d / photo.naturalHeight)
@@ -167,23 +133,15 @@ function makeEmblem(size, dpr, photo, initials, subtitle) {
     g.drawImage(photo, m - pw / 2, m - ph / 2, pw, ph)
     g.restore()
   } else {
-    const face = g.createRadialGradient(m, m - r * 0.4, r * 0.1, m, m, r)
-    face.addColorStop(0, '#1d2740')
-    face.addColorStop(1, '#090c14')
-    g.fillStyle = face
-    g.fill()
     g.textAlign = 'center'
     g.textBaseline = 'middle'
-    const mono = g.createLinearGradient(m - r * 0.5, 0, m + r * 0.5, 0)
-    mono.addColorStop(0, '#fde68a')
-    mono.addColorStop(1, '#fbbf24')
-    g.fillStyle = mono
-    g.font = `800 ${Math.round(size * 0.34)}px ${FONT}`
-    g.fillText(initials, m, m - size * 0.05)
+    g.fillStyle = TEXT
+    g.font = `500 px `
+    g.fillText(initials, m, m - size * 0.04)
     if (subtitle) {
-      g.fillStyle = 'rgba(244, 244, 246, 0.72)'
-      g.font = `600 ${Math.max(9, Math.round(size * 0.056))}px ${FONT}`
-      g.fillText(subtitle.toUpperCase(), m, m + size * 0.22)
+      g.fillStyle = MUTED
+      g.font = `500 px `
+      g.fillText(subtitle, m, m + size * 0.2)
     }
   }
   return { canvas: c, full, size, dpr, photo }
@@ -418,7 +376,6 @@ export class SpiralFlux {
     const { ctx, w, h, dpr } = this
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     ctx.clearRect(0, 0, w, h)
-    this.drawStars(now)
 
     const k = this.scale
     const R = this.settings.radius * k
@@ -472,7 +429,7 @@ export class SpiralFlux {
       this.emblem = makeEmblem(size, this.dpr, this.photo, this.initials, this.subtitle)
     }
     const { canvas, full } = this.emblem
-    const bob = this.reducedMotion ? 0 : Math.sin(now * 0.0012) * 4 * this.scale
+    const bob = 0
     this.ctx.drawImage(canvas, cx - full / 2, cy - full / 2 + bob, full, full)
   }
 
@@ -509,7 +466,7 @@ export class SpiralFlux {
     }
 
     // Edge flare: amber glow on cards turning past the sides of the cylinder.
-    const flare = s.edgeFlare > 0 && edge > 0.5 ? `rgba(${ACCENT_RGB}, ${(s.edgeFlare * (edge - 0.5) * 2 * c.fade).toFixed(3)})` : null
+    const flare = s.edgeFlare > 0 && edge > 0.5 ? `rgba(, )` : null
     paint(0, alpha, flare)
 
     if (c.i === this.index && facing > 0.6) {
@@ -519,7 +476,7 @@ export class SpiralFlux {
       ctx.scale(squash, 1)
       roundRect(ctx, -w / 2 - 3, -h / 2 - 3, w + 6, h + 6, 12 * c.p)
       ctx.lineWidth = 2
-      ctx.strokeStyle = `rgba(${ACCENT_RGB}, 0.9)`
+      ctx.strokeStyle = `rgba(, 0.9)`
       ctx.stroke()
       ctx.restore()
     }

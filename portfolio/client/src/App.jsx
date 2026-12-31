@@ -1,5 +1,4 @@
 import React, { useCallback, useMemo, useState } from 'react'
-import { MotionConfig } from 'framer-motion'
 import SpiralHero from './components/SpiralHero'
 import CertDialog from './components/CertDialog'
 import { About, Awards, Certifications, Contact, Footer } from './components/Sections'
@@ -23,16 +22,19 @@ export default function App() {
   const close = useCallback(() => setSelected(null), [])
 
   return (
-    <MotionConfig reducedMotion='user'>
+    <>
       <a href='#main' className='skip-link'>
         Skip to content
       </a>
       <header className='site-header'>
         <div className='brand'>
           <h1 className='title'>{PROFILE.name}</h1>
-          <p className='subtitle'>{PROFILE.role} · Drag or use arrow keys to orbit</p>
+          <p className='subtitle'>{PROFILE.role}</p>
         </div>
         <nav className='toolbar' aria-label='Sections'>
+          <a className='pill' href='#about'>
+            About
+          </a>
           <a className='pill' href='#certifications'>
             Certifications
           </a>
@@ -64,6 +66,6 @@ export default function App() {
       <Footer />
 
       <CertDialog cert={selected} onClose={close} />
-    </MotionConfig>
+    </>
   )
 }

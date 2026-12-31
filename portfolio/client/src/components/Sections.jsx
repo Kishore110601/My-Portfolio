@@ -1,55 +1,27 @@
 import React from 'react'
-import { motion } from 'framer-motion'
-import { FiAward, FiExternalLink, FiGithub, FiLinkedin, FiMail } from 'react-icons/fi'
 import { CATEGORIES, awards, certificates, certsIn } from '../data/certs'
 import { PROFILE } from '../data/profile'
 
-const rise = { hidden: { opacity: 0, y: 18 }, show: { opacity: 1, y: 0 } }
+const joinList = (items) =>
+  items.length < 2 ? items.join('') : items.slice(0, -1).join(', ') + ' and ' + items[items.length - 1]
 
-function Reveal({ children, className, delay = 0 }) {
-  return (
-    <motion.div
-      className={className}
-      variants={rise}
-      initial='hidden'
-      whileInView='show'
-      viewport={{ once: true, amount: 0.2 }}
-      transition={{ duration: 0.48, ease: [0.2, 0.8, 0.2, 1], delay }}
-    >
-      {children}
-    </motion.div>
-  )
-}
+const NEW_TAB = <span className='sr-only'>, PDF, opens in a new tab</span>
 
 export function About() {
-  const mainline = certsIn('mainline')
-  const cis = mainline.filter((c) => c.code.startsWith('CIS')).length
-  const stats = [
-    { value: certificates.length, label: 'ServiceNow certifications' },
-    { value: mainline.length, label: 'Mainline (CSA, CAD, CIS)' },
-    { value: certsIn('suite').length, label: 'Suite certifications' },
-    { value: certsIn('micro').length, label: 'Micro-certifications' },
-    { value: awards.length, label: 'Awards' },
-  ]
+  const cis = certsIn('mainline').filter((c) => c.code.startsWith('CIS'))
   return (
     <section id='about' className='section' aria-labelledby='about-title'>
-      <Reveal>
-        <p className='eyebrow'>About</p>
-        <h2 id='about-title'>
-          {PROFILE.name} — {PROFILE.role}
-        </h2>
-        <p className='lead'>
-          I design and build ServiceNow solutions across ITSM, CSM, CMDB, Hardware Asset Management and App Engine,
-          backed by {certificates.length} ServiceNow certifications, including CSA, CAD and {cis} CIS credentials.
+      <h2 id='about-title'>About</h2>
+      <div className='prose'>
+        <p>
+          I’m {PROFILE.name}, a {PROFILE.role}. I build and configure applications and workflows on the ServiceNow
+          platform.
         </p>
-      </Reveal>
-      <div className='stats'>
-        {stats.map((s, i) => (
-          <Reveal key={s.label} delay={i * 0.08} className='stat glass'>
-            <strong>{s.value}</strong>
-            <span>{s.label}</span>
-          </Reveal>
-        ))}
+        <p>
+          I hold {certificates.length} ServiceNow certifications: Certified System Administrator, Certified Application
+          Developer, {cis.length} Certified Implementation Specialist exams ({joinList(cis.map((c) => c.title))}),
+          {' '}{certsIn('suite').length} suite certifications and {certsIn('micro').length} micro-certifications.
+        </p>
       </div>
     </section>
   )
@@ -58,35 +30,27 @@ export function About() {
 export function Certifications() {
   return (
     <section id='certifications' className='section' aria-labelledby='certs-title'>
-      <Reveal>
-        <p className='eyebrow'>Credentials</p>
-        <h2 id='certs-title'>ServiceNow Certifications</h2>
-      </Reveal>
+      <h2 id='certs-title'>Certifications</h2>
       {CATEGORIES.map((cat) => {
         const list = certsIn(cat.id)
         if (!list.length) return null
+        const withCode = list.some((c) => c.code)
         return (
-          <div key={cat.id} className='cert-group' style={{ '--chip': cat.color }}>
-            <div className='group-head'>
-              <h3>{cat.label}</h3>
-              <span className='muted'>
-                {cat.note} · {list.length}
-              </span>
-            </div>
-            <ul className='cert-grid'>
-              {list.map((c, i) => (
+          <div key={cat.id} className='group'>
+            <h3>
+              {cat.label} <span className='count'>{list.length}</span>
+            </h3>
+            <ul className='rows'>
+              {list.map((c) => (
                 <li key={c.id}>
-                  <Reveal delay={Math.min(i, 8) * 0.06} className={`cert-tile glass`}>
-                    <div className='tile-top'>
-                      <span className='chip'>{cat.short}</span>
-                      {c.code && <span className='code'>{c.code}</span>}
-                    </div>
-                    <h4>{c.title}</h4>
-                    <a className='tile-link' href={c.url} target='_blank' rel='noreferrer'>
-                      View certificate <FiExternalLink aria-hidden='true' />
-                      <span className='sr-only'> for {c.title} (PDF, opens in a new tab)</span>
-                    </a>
-                  </Reveal>
+                  <a className={withCode ? 'row with-code' : 'row'} href={c.url} target='_blank' rel='noreferrer'>
+                    {withCode && <span className='row-code'>{c.code}</span>}
+                    <span className='row-title'>{c.title}</span>
+                    <span className='row-action' aria-hidden='true'>
+                      PDF ↗
+                    </span>
+                    {NEW_TAB}
+                  </a>
                 </li>
               ))}
             </ul>
@@ -100,24 +64,20 @@ export function Certifications() {
 export function Awards() {
   return (
     <section id='awards' className='section' aria-labelledby='awards-title'>
-      <Reveal>
-        <p className='eyebrow'>Recognition</p>
-        <h2 id='awards-title'>Awards</h2>
-      </Reveal>
-      <ul className='award-grid'>
-        {awards.map((a, i) => (
+      <h2 id='awards-title'>Awards</h2>
+      <ul className='rows'>
+        {awards.map((a) => (
           <li key={a.id}>
-            <Reveal delay={i * 0.08} className='award glass'>
-              <FiAward className='award-icon' aria-hidden='true' />
-              <div>
-                <h3>{a.title}</h3>
-                {a.period && <p className='muted'>{a.period}</p>}
-                <a className='tile-link' href={a.url} target='_blank' rel='noreferrer'>
-                  View award <FiExternalLink aria-hidden='true' />
-                  <span className='sr-only'> {a.title} (PDF, opens in a new tab)</span>
-                </a>
-              </div>
-            </Reveal>
+            <a className='row' href={a.url} target='_blank' rel='noreferrer'>
+              <span className='row-title'>
+                {a.title}
+                {a.period && <span className='row-meta'>{a.period}</span>}
+              </span>
+              <span className='row-action' aria-hidden='true'>
+                PDF ↗
+              </span>
+              {NEW_TAB}
+            </a>
           </li>
         ))}
       </ul>
@@ -126,32 +86,24 @@ export function Awards() {
 }
 
 export function Contact() {
-  const links = [
-    { href: `mailto:`, label: PROFILE.email, Icon: FiMail, external: false },
-    { href: PROFILE.github, label: 'GitHub', Icon: FiGithub, external: true },
-    { href: PROFILE.linkedin, label: 'LinkedIn', Icon: FiLinkedin, external: true },
-  ]
   return (
     <section id='contact' className='section' aria-labelledby='contact-title'>
-      <Reveal className='contact-card glass'>
-        <div>
-          <p className='eyebrow'>Contact</p>
-          <h2 id='contact-title'>Let’s build on ServiceNow</h2>
-          <p className='muted'>Open to ServiceNow development roles and projects.</p>
-        </div>
-        <div className='contact-links'>
-          {links.map(({ href, label, Icon, external }) => (
-            <a
-              key={label}
-              className='pill'
-              href={href}
-              {...(external ? { target: '_blank', rel: 'noreferrer' } : {})}
-            >
-              <Icon aria-hidden='true' /> {label}
-            </a>
-          ))}
-        </div>
-      </Reveal>
+      <h2 id='contact-title'>Contact</h2>
+      <p className='prose'>
+        Email me at{' '}
+        <a className='link' href={`mailto:`}>
+          {PROFILE.email}
+        </a>
+        , or find me on{' '}
+        <a className='link' href={PROFILE.github} target='_blank' rel='noreferrer'>
+          GitHub
+        </a>{' '}
+        and{' '}
+        <a className='link' href={PROFILE.linkedin} target='_blank' rel='noreferrer'>
+          LinkedIn
+        </a>
+        .
+      </p>
     </section>
   )
 }
@@ -160,7 +112,7 @@ export function Footer() {
   return (
     <footer className='footer'>
       <p>
-        © {new Date().getFullYear()} {PROFILE.name} · {PROFILE.role}
+        © {new Date().getFullYear()} {PROFILE.name}
       </p>
     </footer>
   )
