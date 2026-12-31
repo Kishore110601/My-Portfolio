@@ -4,9 +4,9 @@ const certFiles = import.meta.glob('../assets/certificates/**/*.pdf', { eager: t
 const awardFiles = import.meta.glob('../assets/awards/*.pdf', { eager: true, query: '?url', import: 'default' })
 
 export const CATEGORIES = [
-  { id: 'mainline', label: 'Mainline Certifications', short: 'Mainline', note: 'Top certifications', color: '#fbbf24' },
-  { id: 'suite', label: 'Suite Certifications', short: 'Suite', note: 'Professional suites', color: '#2dd4bf' },
-  { id: 'micro', label: 'Micro-Certifications', short: 'Micro', note: 'Focused skills', color: '#a78bfa' },
+  { id: 'mainline', label: 'Mainline certifications', short: 'Mainline', note: 'System Administrator, Application Developer and Implementation Specialist exams.' },
+  { id: 'suite', label: 'Suite certifications', short: 'Suite', note: 'Professional certifications that span a whole product line.' },
+  { id: 'micro', label: 'Micro-certifications', short: 'Micro', note: 'Short assessments on individual platform features.' },
 ]
 
 const FOLDERS = {

@@ -13,6 +13,7 @@ const SLIDERS = [
 
 const decimals = (step) => (String(step).split('.')[1] || '').length
 const REDUCED = '(prefers-reduced-motion: reduce)'
+const CANVAS_FONTS = ['500 44px Newsreader', "500 20px 'JetBrains Mono'", "500 20px 'Plus Jakarta Sans'"]
 
 function useReducedMotion() {
   const [reduced, setReduced] = useState(() => window.matchMedia(REDUCED).matches)
@@ -49,6 +50,14 @@ export default function SpiralHero({ items, tuneOpen, onSelect }) {
     engineRef.current = engine
     engine.loadPhoto(PROFILE.portrait)
 
+    // Canvas text can't swap fonts by itself, so redraw the cards once the web fonts are ready.
+    let alive = true
+    if (document.fonts?.load) {
+      Promise.all(CANVAS_FONTS.map((f) => document.fonts.load(f)))
+        .then(() => alive && engine.refreshTextures())
+        .catch(() => {})
+    }
+
     // Only animate while the hero is on screen and the tab is visible.
     let visible = true
     const sync = () => (visible && !document.hidden ? engine.start() : engine.stop())
@@ -65,6 +74,7 @@ export default function SpiralHero({ items, tuneOpen, onSelect }) {
       io.disconnect()
       ro.disconnect()
       document.removeEventListener('visibilitychange', sync)
+      alive = false
       engine.destroy()
       engineRef.current = null
     }
@@ -110,7 +120,7 @@ export default function SpiralHero({ items, tuneOpen, onSelect }) {
 
       {current && (
         <div className='hero-caption'>
-          <span className='chip' style={{ '--chip': current.color }}>{current.chip}</span>
+          <span className='chip'>{current.chip}</span>
           <strong>{current.title}</strong>
         </div>
       )}

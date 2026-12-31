@@ -49,8 +49,8 @@ export default function CertDialog({ cert, onClose }) {
         if (e.target === e.currentTarget) onClose()
       }}
     >
-      <div ref={ref} className='dialog glass' role='dialog' aria-modal='true' aria-labelledby='cert-dialog-title'>
-        <span className='chip' style={{ '--chip': cert.color }}>
+      <div ref={ref} className='dialog' role='dialog' aria-modal='true' aria-labelledby='cert-dialog-title'>
+        <span className='chip'>
           {cert.chip}
         </span>
         <h2 id='cert-dialog-title'>{cert.title}</h2>

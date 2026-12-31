@@ -19,14 +19,15 @@ const TILT = 0.26
 const DESIGN_W = 640
 const DESIGN_H = Math.round(DESIGN_W / ASPECT)
 const TEX_SCALE = 1.2
-const FONT = '-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif'
-const SERIF = 'Iowan Old Style, Palatino Linotype, Georgia, serif'
-const ACCENT_RGB = '98, 216, 78'
-const CARD_BG = '#0f2733'
-const LINE = 'rgba(238, 243, 245, 0.16)'
-const TEXT = '#eef3f5'
-const MUTED = '#9fb3bd'
-const ACCENT = '#62d84e'
+const FONT = "'Plus Jakarta Sans', system-ui, sans-serif"
+const SERIF = 'Newsreader, Georgia, serif'
+const MONO = "'JetBrains Mono', ui-monospace, monospace"
+const ACCENT_RGB = '143, 212, 168'
+const CARD_BG = '#16231f'
+const LINE = 'rgba(246, 243, 236, 0.16)'
+const TEXT = '#f6f3ec'
+const MUTED = '#a9b3ad'
+const ACCENT = '#8fd4a8'
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
 
@@ -78,26 +79,26 @@ function makeCardTexture(item) {
   g.stroke()
 
   g.textBaseline = 'alphabetic'
-  g.font = `500 22px `
+  g.font = '500 20px ' + MONO
   g.fillStyle = MUTED
-  g.fillText(item.chip, 48, 70)
+  g.fillText(item.chip.toUpperCase(), 48, 70)
   if (item.code) {
     g.textAlign = 'right'
     g.fillStyle = ACCENT
-    g.font = `600 22px `
+    g.font = '500 20px ' + MONO
     g.fillText(item.code, W - 48, 70)
     g.textAlign = 'left'
   }
 
-  g.font = `500 44px `
+  g.font = '500 44px ' + SERIF
   g.fillStyle = TEXT
   wrapLines(g, item.title, W - 96, 3).forEach((text, i) => g.fillText(text, 48, 156 + i * 54))
 
   g.fillStyle = LINE
   g.fillRect(48, H - 88, W - 96, 2)
-  g.font = `500 20px `
+  g.font = '500 18px ' + MONO
   g.fillStyle = MUTED
-  g.fillText('ServiceNow', 48, H - 46)
+  g.fillText('SERVICENOW', 48, H - 46)
   return c
 }
 
@@ -114,7 +115,7 @@ function makeEmblem(size, dpr, photo, initials, subtitle) {
 
   g.beginPath()
   g.arc(m, m, r, 0, TAU)
-  g.fillStyle = '#0b222d'
+  g.fillStyle = CARD_BG
   g.fill()
   g.lineWidth = 2
   g.strokeStyle = ACCENT
@@ -136,11 +137,11 @@ function makeEmblem(size, dpr, photo, initials, subtitle) {
     g.textAlign = 'center'
     g.textBaseline = 'middle'
     g.fillStyle = TEXT
-    g.font = `500 px `
+    g.font = '500 ' + Math.round(size * 0.3) + 'px ' + SERIF
     g.fillText(initials, m, m - size * 0.04)
     if (subtitle) {
       g.fillStyle = MUTED
-      g.font = `500 px `
+      g.font = '500 ' + Math.max(10, Math.round(size * 0.065)) + 'px ' + FONT
       g.fillText(subtitle, m, m + size * 0.2)
     }
   }
@@ -205,6 +206,13 @@ export class SpiralFlux {
   setReducedMotion(value) {
     this.reducedMotion = value
     if (value) this.snap()
+  }
+
+  // Redraw card faces, e.g. once web fonts have finished loading.
+  refreshTextures() {
+    this.textures = this.items.map(makeCardTexture)
+    this.emblem = null
+    if (!this.running) this.draw(performance.now())
   }
 
   loadPhoto(src) {
@@ -466,7 +474,7 @@ export class SpiralFlux {
     }
 
     // Edge flare: amber glow on cards turning past the sides of the cylinder.
-    const flare = s.edgeFlare > 0 && edge > 0.5 ? `rgba(, )` : null
+    const flare = s.edgeFlare > 0 && edge > 0.5 ? 'rgba(' + ACCENT_RGB + ', ' + (s.edgeFlare * (edge - 0.5) * 2 * c.fade).toFixed(3) + ')' : null
     paint(0, alpha, flare)
 
     if (c.i === this.index && facing > 0.6) {
@@ -476,7 +484,7 @@ export class SpiralFlux {
       ctx.scale(squash, 1)
       roundRect(ctx, -w / 2 - 3, -h / 2 - 3, w + 6, h + 6, 12 * c.p)
       ctx.lineWidth = 2
-      ctx.strokeStyle = `rgba(, 0.9)`
+      ctx.strokeStyle = 'rgba(' + ACCENT_RGB + ', 0.9)'
       ctx.stroke()
       ctx.restore()
     }

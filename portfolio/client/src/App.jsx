@@ -5,6 +5,13 @@ import { About, Awards, Certifications, Contact, Footer } from './components/Sec
 import { categoryOf, certificates } from './data/certs'
 import { PROFILE } from './data/profile'
 
+const LINKS = [
+  { href: '#about', label: 'About' },
+  { href: '#certifications', label: 'Certifications' },
+  { href: '#awards', label: 'Awards' },
+  { href: '#contact', label: 'Contact' },
+]
+
 export default function App() {
   const [tuneOpen, setTuneOpen] = useState(false)
   const [selected, setSelected] = useState(null)
@@ -13,7 +20,7 @@ export default function App() {
     () =>
       certificates.map((c) => {
         const cat = categoryOf(c.category)
-        return { ...c, chip: cat.short, color: cat.color, label: cat.label }
+        return { ...c, chip: cat.short, label: cat.label }
       }),
     [],
   )
@@ -28,22 +35,15 @@ export default function App() {
       </a>
       <header className='site-header'>
         <div className='brand'>
-          <h1 className='title'>{PROFILE.name}</h1>
+          <p className='title'>{PROFILE.name}</p>
           <p className='subtitle'>{PROFILE.role}</p>
         </div>
         <nav className='toolbar' aria-label='Sections'>
-          <a className='pill' href='#about'>
-            About
-          </a>
-          <a className='pill' href='#certifications'>
-            Certifications
-          </a>
-          <a className='pill' href='#awards'>
-            Awards
-          </a>
-          <a className='pill' href='#contact'>
-            Contact
-          </a>
+          {LINKS.map((l) => (
+            <a key={l.href} className='pill' href={l.href}>
+              {l.label}
+            </a>
+          ))}
           <button
             type='button'
             className='pill'
@@ -57,6 +57,9 @@ export default function App() {
       </header>
 
       <main id='main'>
+        <h1 className='sr-only'>
+          {PROFILE.name}, {PROFILE.role}
+        </h1>
         <SpiralHero items={items} tuneOpen={tuneOpen} onSelect={select} />
         <About />
         <Certifications />
