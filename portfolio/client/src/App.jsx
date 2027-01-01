@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react'
-import SpiralHero from './components/SpiralHero'
+import TunnelHero from './components/TunnelHero'
 import CertDialog from './components/CertDialog'
 import { About, Awards, Certifications, Contact, Footer } from './components/Sections'
 import { categoryOf, certificates } from './data/certs'
@@ -12,16 +12,32 @@ const LINKS = [
   { href: '#contact', label: 'Contact' },
 ]
 
+const TINT = '#2563eb'
+
 export default function App() {
   const [tuneOpen, setTuneOpen] = useState(false)
   const [selected, setSelected] = useState(null)
 
   const items = useMemo(
     () =>
-      certificates.map((c) => {
+      certificates.map((c, i) => {
         const cat = categoryOf(c.category)
-        return { ...c, chip: cat.short, label: cat.label }
+        return Object.assign({}, c, {
+          chip: cat.short,
+          label: cat.label,
+          tint: TINT,
+          num: String(i + 1).padStart(2, '0') + ' / ' + String(certificates.length).padStart(2, '0'),
+        })
       }),
+    [],
+  )
+
+  const words = useMemo(
+    () => ({
+      tl: PROFILE.name,
+      tr: 'SERVICENOW CERTIFICATIONS',
+      br: 'DRAG OR SCROLL',
+    }),
     [],
   )
 
@@ -58,9 +74,9 @@ export default function App() {
 
       <main id='main'>
         <h1 className='sr-only'>
-          {PROFILE.name}, {PROFILE.role}
+          {PROFILE.name + ', ' + PROFILE.role}
         </h1>
-        <SpiralHero items={items} tuneOpen={tuneOpen} onSelect={select} />
+        <TunnelHero items={items} words={words} tuneOpen={tuneOpen} onSelect={select} />
         <About />
         <Certifications />
         <Awards />

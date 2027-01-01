@@ -1,19 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { DEFAULTS, SpiralFlux } from '../lib/spiral'
-import { PROFILE } from '../data/profile'
+import { DEFAULTS, TunnelFold } from '../lib/tunnel'
 
 const SLIDERS = [
-  { key: 'centerSize', label: 'Center Size', min: 130, max: 340, step: 1 },
-  { key: 'radius', label: 'Cylinder Radius', min: 210, max: 500, step: 1 },
-  { key: 'turnPitch', label: 'Turn Pitch', min: 120, max: 420, step: 1 },
-  { key: 'edgeSmear', label: 'Edge Smear', min: 0, max: 60, step: 1 },
-  { key: 'edgeFlare', label: 'Edge Flare', min: 0, max: 1, step: 0.05 },
-  { key: 'autoSpeed', label: 'Auto Speed', min: 0, max: 0.01, step: 0.0005 },
+  { key: 'spacing', label: 'Card spacing', min: 0.65, max: 1.45, step: 0.01, unit: 'x' },
+  { key: 'fold', label: 'Door fold', min: 0, max: 1.5, step: 0.01, unit: '' },
+  { key: 'stretch', label: 'Exit stretch', min: 0, max: 1.5, step: 0.01, unit: '' },
+  { key: 'fringe', label: 'Colour fringe', min: 0, max: 1.5, step: 0.01, unit: '' },
+  { key: 'haze', label: 'Colour haze', min: 0, max: 1.5, step: 0.01, unit: '' },
+  { key: 'speed', label: 'Speed', min: 0, max: 3, step: 0.05, unit: 'x' },
 ]
 
-const decimals = (step) => (String(step).split('.')[1] || '').length
 const REDUCED = '(prefers-reduced-motion: reduce)'
-const CANVAS_FONTS = ['600 42px system-ui', '500 20px ui-monospace']
 
 function useReducedMotion() {
   const [reduced, setReduced] = useState(() => window.matchMedia(REDUCED).matches)
@@ -26,43 +23,37 @@ function useReducedMotion() {
   return reduced
 }
 
-export default function SpiralHero({ items, tuneOpen, onSelect }) {
+export default function TunnelHero({ items, words, tuneOpen, onSelect }) {
   const canvasRef = useRef(null)
   const engineRef = useRef(null)
   const selectRef = useRef(onSelect)
   const reduced = useReducedMotion()
   const reducedRef = useRef(reduced)
   const [index, setIndex] = useState(0)
+  const [playing, setPlaying] = useState(!reduced)
   const [settings, setSettings] = useState(DEFAULTS)
   selectRef.current = onSelect
   reducedRef.current = reduced
 
   useEffect(() => {
     const canvas = canvasRef.current
-    const engine = new SpiralFlux(canvas, {
-      items,
-      initials: PROFILE.initials,
-      subtitle: PROFILE.role,
+    const engine = new TunnelFold(canvas, {
+      items: items,
       reducedMotion: reducedRef.current,
       onIndexChange: setIndex,
       onSelect: (i) => selectRef.current(i),
     })
     engineRef.current = engine
-    engine.loadPhoto(PROFILE.portrait)
 
-    // Canvas text can't swap fonts by itself, so redraw the cards once the web fonts are ready.
     let alive = true
-    if (document.fonts?.load) {
-      Promise.all(CANVAS_FONTS.map((f) => document.fonts.load(f)))
-        .then(() => alive && engine.refreshTextures())
-        .catch(() => {})
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => { if (alive) engine.refreshTextures() }).catch(() => {})
     }
 
-    // Only animate while the hero is on screen and the tab is visible.
     let visible = true
     const sync = () => (visible && !document.hidden ? engine.start() : engine.stop())
-    const io = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting
+    const io = new IntersectionObserver((entries) => {
+      visible = entries[0].isIntersecting
       sync()
     })
     const ro = new ResizeObserver(() => engine.resize())
@@ -71,34 +62,39 @@ export default function SpiralHero({ items, tuneOpen, onSelect }) {
     document.addEventListener('visibilitychange', sync)
     sync()
     return () => {
+      alive = false
       io.disconnect()
       ro.disconnect()
       document.removeEventListener('visibilitychange', sync)
-      alive = false
       engine.destroy()
       engineRef.current = null
     }
   }, [items])
 
   useEffect(() => {
-    engineRef.current?.setReducedMotion(reduced)
+    if (engineRef.current) engineRef.current.setReducedMotion(reduced)
+    if (reduced) setPlaying(false)
   }, [reduced])
 
   useEffect(() => {
-    engineRef.current?.setSettings(settings)
+    if (engineRef.current) engineRef.current.setSettings(settings)
   }, [settings])
 
+  useEffect(() => {
+    if (engineRef.current) engineRef.current.setPlaying(playing)
+  }, [playing])
+
   const engine = () => engineRef.current
-  const update = (key, value) => setSettings((prev) => ({ ...prev, [key]: value }))
-  const paused = settings.autoSpeed === 0
+  const update = (key, value) => setSettings((prev) => Object.assign({}, prev, { [key]: value }))
+  const decimals = (step) => (String(step).split('.')[1] || '').length
 
   const onKeyDown = (e) => {
     if (e.key === 'ArrowRight') {
       e.preventDefault()
-      engine()?.next()
+      if (engine()) engine().next()
     } else if (e.key === 'ArrowLeft') {
       e.preventDefault()
-      engine()?.prev()
+      if (engine()) engine().prev()
     } else if (e.key === 'Enter') {
       e.preventDefault()
       onSelect(index)
@@ -106,17 +102,32 @@ export default function SpiralHero({ items, tuneOpen, onSelect }) {
   }
 
   const current = items[index]
+  const total = items.length
 
   return (
-    <section className='hero' aria-label='Certification spiral'>
+    <section className='hero' aria-label='Certification tunnel'>
       <canvas
         ref={canvasRef}
         className='hero-canvas'
         tabIndex={0}
         aria-roledescription='carousel'
-        aria-label='3D spiral of ServiceNow certifications. Use the left and right arrow keys to orbit and Enter to open the front card.'
+        aria-label='Tunnel of ServiceNow certification cards. Drag, scroll sideways or use the left and right arrow keys; press Enter to open the highlighted card.'
         onKeyDown={onKeyDown}
       />
+
+      <p className='corner-word cw-tl'>{words.tl}</p>
+      <p className='corner-word cw-tr'>{words.tr}</p>
+      <p className='corner-word cw-bl'>{'INDEX 01 \u2014 ' + String(total).padStart(2, '0')}</p>
+      <p className='corner-word cw-br'>{words.br}</p>
+
+      <ul className='sr-only'>
+        {items.map((it, i) => (
+          <li key={it.id}>{'Card ' + (i + 1) + ' of ' + total + ': ' + it.title}</li>
+        ))}
+      </ul>
+      <p className='sr-only' aria-live='polite'>
+        {current ? current.title + ', ' + current.label : ''}
+      </p>
 
       {current && (
         <div className='hero-caption'>
@@ -125,45 +136,33 @@ export default function SpiralHero({ items, tuneOpen, onSelect }) {
         </div>
       )}
 
-      <div className='orbit-nav' role='group' aria-label='Orbit controls'>
-        <button type='button' className='pill' onClick={() => engine()?.prev()} disabled={index === 0}>
-          ← Prev
+      <div className='orbit-nav' role='group' aria-label='Tunnel controls'>
+        <button type='button' className='pill' onClick={() => engine() && engine().prev()}>
+          {'\u2190 Prev'}
         </button>
-        <span className='counter'>
-          {index + 1} / {items.length}
-        </span>
+        <span className='counter'>{index + 1 + ' / ' + total}</span>
         <button type='button' className='pill' onClick={() => onSelect(index)}>
           Open
         </button>
-        <button
-          type='button'
-          className='pill'
-          aria-pressed={paused}
-          onClick={() => update('autoSpeed', paused ? DEFAULTS.autoSpeed : 0)}
-        >
-          {paused ? 'Play' : 'Pause'}
+        <button type='button' className='pill' aria-pressed={!playing} onClick={() => setPlaying((v) => !v)}>
+          {playing ? 'Pause' : 'Play'}
         </button>
-        <button
-          type='button'
-          className='pill'
-          onClick={() => engine()?.next()}
-          disabled={index === items.length - 1}
-        >
-          Next →
+        <button type='button' className='pill' onClick={() => engine() && engine().next()}>
+          {'Next \u2192'}
         </button>
       </div>
 
       <a className='scroll-hint' href='#about'>
-        Scroll ↓
+        {'Scroll \u2193'}
       </a>
 
       {tuneOpen && (
-        <div className='tune' id='tune-panel' role='group' aria-label='Spiral settings'>
+        <div className='tune' id='tune-panel' role='group' aria-label='Tunnel settings'>
           {SLIDERS.map((s) => (
             <label key={s.key} className='tune-row'>
               <span className='tune-label'>
                 <span>{s.label}</span>
-                <output>{Number(settings[s.key]).toFixed(decimals(s.step))}</output>
+                <output>{Number(settings[s.key]).toFixed(decimals(s.step)) + s.unit}</output>
               </span>
               <input
                 type='range'
@@ -176,7 +175,7 @@ export default function SpiralHero({ items, tuneOpen, onSelect }) {
             </label>
           ))}
           <button type='button' className='pill' onClick={() => setSettings(DEFAULTS)}>
-            Reset
+            Reset all
           </button>
         </div>
       )}

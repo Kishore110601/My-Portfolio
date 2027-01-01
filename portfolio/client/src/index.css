@@ -145,3 +145,11 @@ main { display: flex; flex-direction: column; gap: 12px; width: min(1120px, calc
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition: none !important; }
 }
+
+/* corner words on the tunnel stage */
+.corner-word { position: absolute; margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; font-weight: 500; letter-spacing: .11em; text-transform: uppercase; color: var(--text); opacity: .62; pointer-events: none; }
+.cw-tl { top: 14px; left: 16px; }
+.cw-tr { top: 14px; right: 16px; text-align: right; }
+.cw-bl { bottom: 56px; left: 16px; }
+.cw-br { bottom: 56px; right: 16px; text-align: right; }
+@media (max-width: 640px) { .cw-bl, .cw-br { display: none; } }
