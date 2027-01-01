@@ -2,6 +2,8 @@
 // To add a certificate, drop its PDF into the matching folder and rebuild.
 const certFiles = import.meta.glob('../assets/certificates/**/*.pdf', { eager: true, query: '?url', import: 'default' })
 const awardFiles = import.meta.glob('../assets/awards/*.pdf', { eager: true, query: '?url', import: 'default' })
+const certImages = import.meta.glob('../assets/certificates/**/*.{png,jpg,jpeg,webp}', { eager: true, query: '?url', import: 'default' })
+const awardImages = import.meta.glob('../assets/awards/*.{png,jpg,jpeg,webp}', { eager: true, query: '?url', import: 'default' })
 
 export const CATEGORIES = [
   { id: 'mainline', label: 'Mainline certifications', short: 'Mainline', note: 'System Administrator, Application Developer and Implementation Specialist exams.' },
@@ -24,6 +26,14 @@ const CODE_RX = /^(.*?)\s*\(([A-Z][A-Z0-9-]*)(?:\s*\([^()]*\))?\)$/
 const baseName = (path) => decodeURIComponent(path.split('/').pop()).replace(/\.pdf$/i, '').replace(/\s+/g, ' ').trim()
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
+// Images are matched to their PDF by file name, ignoring case, spaces, underscores and brackets,
+// so 'Certified_System_Administrator_CSA.png' pairs with 'Certified System Administrator (CSA).pdf'.
+const fileKey = (path) => decodeURIComponent(path.split('/').pop()).replace(/\.[a-z0-9]+$/i, '').toLowerCase().replace(/[^a-z0-9]/g, '')
+
+const imageIndex = {}
+for (const [path, url] of Object.entries(Object.assign({}, certImages, awardImages))) imageIndex[fileKey(path)] = url
+const imageFor = (path) => imageIndex[fileKey(path)] || ''
+
 function toCert([path, url]) {
   const parts = path.split('/')
   const category = FOLDERS[(parts[parts.length - 2] || '').toLowerCase()]
@@ -32,7 +42,7 @@ function toCert([path, url]) {
   const m = name.match(CODE_RX)
   const title = m ? m[1].trim() : name
   const code = m ? m[2] : ''
-  return { id: slug(category + '-' + title), title, code, category, url }
+  return { id: slug(category + '-' + title), title, code, category, url, image: imageFor(path) }
 }
 
 function rank(c) {
@@ -53,7 +63,7 @@ export const certificates = Object.entries(certFiles)
 export const awards = Object.entries(awardFiles)
   .map(([path, url]) => {
     const [title, period = ''] = baseName(path).split(' - ')
-    return { id: slug('award-' + title), title: title.trim(), period: period.trim(), url }
+    return { id: slug('award-' + title), title: title.trim(), period: period.trim(), url, image: imageFor(path) }
   })
   .sort((a, b) => a.title.localeCompare(b.title))
 

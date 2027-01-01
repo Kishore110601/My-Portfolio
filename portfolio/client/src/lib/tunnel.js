@@ -68,7 +68,7 @@ function wrapLines(g, text, maxWidth, maxLines) {
 }
 
 // One certificate card, drawn once into an offscreen canvas and reused each frame.
-function makeCardTexture(item, p) {
+function makeCardTexture(item, p, img) {
   const c = document.createElement('canvas')
   c.width = TEX_W
   c.height = TEX_H
@@ -76,6 +76,40 @@ function makeCardTexture(item, p) {
 
   g.fillStyle = p.surface
   g.fillRect(0, 0, TEX_W, TEX_H)
+
+  if (img) {
+    const bandTop = TEX_H - 120
+    const k = Math.max(TEX_W / img.naturalWidth, bandTop / img.naturalHeight)
+    const iw = img.naturalWidth * k
+    const ih = img.naturalHeight * k
+    g.save()
+    g.beginPath()
+    g.rect(0, 0, TEX_W, bandTop)
+    g.clip()
+    g.drawImage(img, (TEX_W - iw) / 2, (bandTop - ih) / 2, iw, ih)
+    g.restore()
+    g.fillStyle = p.surface
+    g.fillRect(0, bandTop, TEX_W, 120)
+    g.fillStyle = p.accent
+    g.fillRect(0, bandTop, TEX_W, 3)
+    g.textBaseline = 'alphabetic'
+    g.font = '600 17px ' + MONO
+    g.fillStyle = p.muted
+    g.fillText(String(item.chip).toUpperCase(), 32, bandTop + 34)
+    if (item.code) {
+      g.textAlign = 'right'
+      g.fillStyle = p.accent
+      g.fillText(item.code, TEX_W - 32, bandTop + 34)
+      g.textAlign = 'left'
+    }
+    g.font = '600 28px ' + FONT
+    g.fillStyle = p.text
+    const band = wrapLines(g, item.title, TEX_W - 64, 2)
+    for (let i = 0; i < band.length; i++) g.fillText(band[i], 32, bandTop + 72 + i * 32)
+    g.strokeStyle = p.line
+    g.strokeRect(0.5, 0.5, TEX_W - 1, TEX_H - 1)
+    return c
+  }
 
   // faint chart-style gridlines, like the habit tracker panels
   g.strokeStyle = p.grid
@@ -133,6 +167,7 @@ export class TunnelFold {
     this.ctx = canvas.getContext('2d')
     this.items = opts.items || []
     this.palette = readPalette()
+    this.imgs = {}
     this.textures = this.items.map((it) => makeCardTexture(it, this.palette))
     this.settings = Object.assign({}, DEFAULTS)
     this.reducedMotion = !!opts.reducedMotion
@@ -162,6 +197,7 @@ export class TunnelFold {
     canvas.addEventListener('pointercancel', this.onUp)
     canvas.addEventListener('wheel', this.onWheel, { passive: false })
     this.resize()
+    this.loadImages()
   }
 
   get step() {
@@ -187,8 +223,22 @@ export class TunnelFold {
 
   refreshTextures() {
     this.palette = readPalette()
-    this.textures = this.items.map((it) => makeCardTexture(it, this.palette))
+    this.textures = this.items.map((it, i) => makeCardTexture(it, this.palette, this.imgs[i]))
     if (!this.running) this.draw()
+  }
+
+  // Certificate images load in the background; each card is redrawn when its image arrives.
+  loadImages() {
+    this.items.forEach((item, i) => {
+      if (!item.image) return
+      const img = new Image()
+      img.onload = () => {
+        this.imgs[i] = img
+        this.textures[i] = makeCardTexture(item, this.palette, img)
+        if (!this.running) this.draw()
+      }
+      img.src = item.image
+    })
   }
 
   resize() {

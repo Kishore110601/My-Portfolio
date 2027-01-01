@@ -60,6 +60,7 @@ export default function CertDialog({ cert, onClose }) {
           </p>
         )}
         <p className='muted'>{cert.label} · ServiceNow</p>
+        {cert.image && <img className='dialog-image' src={cert.image} alt={'Certificate for ' + cert.title} />}
         <div className='dialog-actions'>
           <a className='pill accent' href={cert.url} target='_blank' rel='noreferrer'>
             View certificate (PDF)
