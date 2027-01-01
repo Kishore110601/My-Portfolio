@@ -19,15 +19,15 @@ const TILT = 0.26
 const DESIGN_W = 640
 const DESIGN_H = Math.round(DESIGN_W / ASPECT)
 const TEX_SCALE = 1.2
-const FONT = "'Plus Jakarta Sans', system-ui, sans-serif"
-const SERIF = 'Newsreader, Georgia, serif'
-const MONO = "'JetBrains Mono', ui-monospace, monospace"
-const ACCENT_RGB = '143, 212, 168'
-const CARD_BG = '#16231f'
-const LINE = 'rgba(246, 243, 236, 0.16)'
-const TEXT = '#f6f3ec'
-const MUTED = '#a9b3ad'
-const ACCENT = '#8fd4a8'
+const FONT = "system-ui, -apple-system, 'Segoe UI', sans-serif"
+const SERIF = FONT
+const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'
+const ACCENT_RGB = '37, 99, 235'
+const CARD_BG = '#ffffff'
+const LINE = '#e5e5e0'
+const TEXT = '#18181b'
+const MUTED = '#71717a'
+const ACCENT = '#2563eb'
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
 
@@ -90,7 +90,7 @@ function makeCardTexture(item) {
     g.textAlign = 'left'
   }
 
-  g.font = '500 44px ' + SERIF
+  g.font = '600 42px ' + SERIF
   g.fillStyle = TEXT
   wrapLines(g, item.title, W - 96, 3).forEach((text, i) => g.fillText(text, 48, 156 + i * 54))
 

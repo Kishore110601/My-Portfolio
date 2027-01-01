@@ -13,7 +13,7 @@ const SLIDERS = [
 
 const decimals = (step) => (String(step).split('.')[1] || '').length
 const REDUCED = '(prefers-reduced-motion: reduce)'
-const CANVAS_FONTS = ['500 44px Newsreader', "500 20px 'JetBrains Mono'", "500 20px 'Plus Jakarta Sans'"]
+const CANVAS_FONTS = ['600 42px system-ui', '500 20px ui-monospace']
 
 function useReducedMotion() {
   const [reduced, setReduced] = useState(() => window.matchMedia(REDUCED).matches)
