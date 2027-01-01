@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import TunnelHero from './components/TunnelHero'
 import CertDialog from './components/CertDialog'
 import { About, Awards, Certifications, Contact, Footer } from './components/Sections'
@@ -17,6 +17,14 @@ const TINT = '#2563eb'
 export default function App() {
   const [tuneOpen, setTuneOpen] = useState(false)
   const [selected, setSelected] = useState(null)
+  const [theme, setTheme] = useState(() => (localStorage.getItem('kr_theme') === 'dark' ? 'dark' : 'light'))
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    localStorage.setItem('kr_theme', theme)
+    const meta = document.querySelector('meta[name=theme-color]')
+    if (meta) meta.setAttribute('content', theme === 'dark' ? '#111113' : '#f8f8f6')
+  }, [theme])
 
   const items = useMemo(
     () =>
@@ -63,6 +71,14 @@ export default function App() {
           <button
             type='button'
             className='pill'
+            aria-pressed={theme === 'dark'}
+            onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+          >
+            {theme === 'dark' ? 'Light' : 'Dark'}
+          </button>
+          <button
+            type='button'
+            className='pill'
             aria-expanded={tuneOpen}
             aria-controls='tune-panel'
             onClick={() => setTuneOpen((v) => !v)}
@@ -76,7 +92,7 @@ export default function App() {
         <h1 className='sr-only'>
           {PROFILE.name + ', ' + PROFILE.role}
         </h1>
-        <TunnelHero items={items} words={words} tuneOpen={tuneOpen} onSelect={select} />
+        <TunnelHero items={items} words={words} theme={theme} tuneOpen={tuneOpen} onSelect={select} />
         <About />
         <Certifications />
         <Awards />

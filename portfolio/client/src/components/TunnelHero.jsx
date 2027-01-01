@@ -23,7 +23,7 @@ function useReducedMotion() {
   return reduced
 }
 
-export default function TunnelHero({ items, words, tuneOpen, onSelect }) {
+export default function TunnelHero({ items, words, theme, tuneOpen, onSelect }) {
   const canvasRef = useRef(null)
   const engineRef = useRef(null)
   const selectRef = useRef(onSelect)
@@ -83,6 +83,10 @@ export default function TunnelHero({ items, words, tuneOpen, onSelect }) {
   useEffect(() => {
     if (engineRef.current) engineRef.current.setPlaying(playing)
   }, [playing])
+
+  useEffect(() => {
+    if (engineRef.current) engineRef.current.refreshTextures()
+  }, [theme])
 
   const engine = () => engineRef.current
   const update = (key, value) => setSettings((prev) => Object.assign({}, prev, { [key]: value }))

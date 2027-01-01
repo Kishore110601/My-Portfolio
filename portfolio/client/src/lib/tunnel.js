@@ -24,12 +24,20 @@ const TEX_W = 420
 const TEX_H = 482
 const FONT = "system-ui, -apple-system, 'Segoe UI', sans-serif"
 const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'
-const SURFACE = '#ffffff'
-const LINE = '#e5e5e0'
-const GRIDLINE = '#eeeee9'
-const TEXT = '#18181b'
-const MUTED = '#71717a'
-const ACCENT = '#2563eb'
+// Card colours come from the same CSS variables the rest of the site uses,
+// so the tunnel follows the light and dark themes.
+function readPalette() {
+  const cs = getComputedStyle(document.documentElement)
+  const v = (name, fallback) => (cs.getPropertyValue(name) || '').trim() || fallback
+  return {
+    surface: v('--surface', '#ffffff'),
+    line: v('--border', '#e5e5e0'),
+    grid: v('--grid', '#eeeee9'),
+    text: v('--text', '#18181b'),
+    muted: v('--muted', '#71717a'),
+    accent: v('--accent', '#2563eb'),
+  }
+}
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
 
@@ -60,17 +68,17 @@ function wrapLines(g, text, maxWidth, maxLines) {
 }
 
 // One certificate card, drawn once into an offscreen canvas and reused each frame.
-function makeCardTexture(item) {
+function makeCardTexture(item, p) {
   const c = document.createElement('canvas')
   c.width = TEX_W
   c.height = TEX_H
   const g = c.getContext('2d')
 
-  g.fillStyle = SURFACE
+  g.fillStyle = p.surface
   g.fillRect(0, 0, TEX_W, TEX_H)
 
   // faint chart-style gridlines, like the habit tracker panels
-  g.strokeStyle = GRIDLINE
+  g.strokeStyle = p.grid
   g.lineWidth = 1
   for (let y = 96; y < TEX_H - 60; y += 48) {
     g.beginPath()
@@ -79,41 +87,41 @@ function makeCardTexture(item) {
     g.stroke()
   }
 
-  g.fillStyle = ACCENT
+  g.fillStyle = p.accent
   g.fillRect(0, 0, TEX_W, 4)
 
   g.textBaseline = 'alphabetic'
   g.font = '600 17px ' + MONO
-  g.fillStyle = MUTED
+  g.fillStyle = p.muted
   g.fillText(String(item.chip).toUpperCase(), 32, 52)
 
   if (item.code) {
     g.textAlign = 'right'
-    g.fillStyle = ACCENT
+    g.fillStyle = p.accent
     g.fillText(item.code, TEX_W - 32, 52)
     g.textAlign = 'left'
   }
 
   g.font = '600 34px ' + FONT
-  g.fillStyle = TEXT
+  g.fillStyle = p.text
   const lines = wrapLines(g, item.title, TEX_W - 64, 4)
   for (let i = 0; i < lines.length; i++) g.fillText(lines[i], 32, 150 + i * 42)
 
-  g.strokeStyle = LINE
+  g.strokeStyle = p.line
   g.beginPath()
   g.moveTo(32, TEX_H - 62.5)
   g.lineTo(TEX_W - 32, TEX_H - 62.5)
   g.stroke()
 
   g.font = '500 16px ' + MONO
-  g.fillStyle = MUTED
+  g.fillStyle = p.muted
   g.fillText('SERVICENOW', 32, TEX_H - 32)
   g.textAlign = 'right'
-  g.fillStyle = TEXT
+  g.fillStyle = p.text
   g.fillText(item.num, TEX_W - 32, TEX_H - 32)
   g.textAlign = 'left'
 
-  g.strokeStyle = LINE
+  g.strokeStyle = p.line
   g.strokeRect(0.5, 0.5, TEX_W - 1, TEX_H - 1)
   return c
 }
@@ -124,7 +132,8 @@ export class TunnelFold {
     this.canvas = canvas
     this.ctx = canvas.getContext('2d')
     this.items = opts.items || []
-    this.textures = this.items.map(makeCardTexture)
+    this.palette = readPalette()
+    this.textures = this.items.map((it) => makeCardTexture(it, this.palette))
     this.settings = Object.assign({}, DEFAULTS)
     this.reducedMotion = !!opts.reducedMotion
     this.playing = !this.reducedMotion
@@ -177,7 +186,8 @@ export class TunnelFold {
   }
 
   refreshTextures() {
-    this.textures = this.items.map(makeCardTexture)
+    this.palette = readPalette()
+    this.textures = this.items.map((it) => makeCardTexture(it, this.palette))
     if (!this.running) this.draw()
   }
 
@@ -420,7 +430,7 @@ export class TunnelFold {
 
     // crisp 1px card edges
     ctx.save()
-    ctx.strokeStyle = 'rgba(24, 24, 27, 0.12)'
+    ctx.strokeStyle = this.palette.line
     ctx.lineWidth = 1
     ctx.beginPath()
     ctx.moveTo(first.x, first.yTop)
@@ -432,7 +442,7 @@ export class TunnelFold {
 
     if (card.i === this.index) {
       ctx.save()
-      ctx.strokeStyle = ACCENT
+      ctx.strokeStyle = this.palette.accent
       ctx.lineWidth = 2
       ctx.strokeRect(minX - 2, minY - 2, maxX - minX + 4, maxY - minY + 4)
       ctx.restore()
